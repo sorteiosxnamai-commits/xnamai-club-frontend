@@ -107,7 +107,7 @@ function DashboardBody({ metrics }: { metrics: Metrics }) {
             <strong>{money(months[months.length - 1]?.revenueCents ?? metrics.monthlyRevenueCents)}</strong>
           </div>
           <p className="forecast-copy">
-            Meses fechados mantêm a foto do fim do mês. O mês atual é o que foi recebido na Stripe e no Asaas.
+            Meses fechados mantêm a foto do fim do mês. O mês atual soma o que o Club recebeu na Stripe e no Asaas.
           </p>
           <RevenueBars months={months} />
         </div>
