@@ -9,9 +9,9 @@ vi.mock('../src/components/PublicHeader', () => ({ PublicHeader: () => <header>C
 vi.mock('../src/telemetry', () => ({ logAppEvent: vi.fn() }));
 import { Checkout } from '../src/pages/Checkout';
 afterEach(() => { cleanup(); sessionStorage.clear(); apiMock.mockReset(); });
-for (const [code, card, boleto, price] of [
-  ['LAUNCH', 'dyt747auecm0y89b', 'o1ec2qy62xy2osok', '199,99'],
-  ['PRIORITY', 'h0k06a6rr4d00swi', 'dh2huehi75bvitg5', '349,99'],
+for (const [code, card, boleto, pix, price] of [
+  ['LAUNCH', 'dyt747auecm0y89b', 'o1ec2qy62xy2osok', 'o1ec2qy62xy2osok', '199,99'],
+  ['PRIORITY', 'h0k06a6rr4d00swi', 'dh2huehi75bvitg5', 'dh2huehi75bvitg5', '349,99'],
 ]) {
   test(`${code}: card, boleto, and PIX keep Asaas links`, async () => {
     sessionStorage.setItem('selected_plan', JSON.stringify({ id: 'plan', code, name: code, monthlyPriceCents: 1 }));
@@ -21,7 +21,7 @@ for (const [code, card, boleto, price] of [
     await userEvent.click(screen.getByRole('button', { name: /Boleto/ }));
     expect(screen.getByRole('link', { name: /Confirmar adesão.*Asaas/ }).getAttribute('href')).toBe(`https://www.asaas.com/000/c/${boleto}`);
     await userEvent.click(screen.getByRole('button', { name: /^PIX/ }));
-    expect(screen.getByRole('link', { name: /Confirmar adesão com PIX no Asaas/ }).getAttribute('href')).toBe(`https://www.asaas.com/000/c/${boleto}`);
+    expect(screen.getByRole('link', { name: /Confirmar adesão com PIX no Asaas/ }).getAttribute('href')).toBe(`https://www.asaas.com/000/c/${pix}`);
     expect(screen.getAllByText(new RegExp(price)).length).toBeGreaterThan(0);
     expect(apiMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
     expect(screen.getAllByText(/conferência pelo atendimento/i).length).toBeGreaterThan(0);
