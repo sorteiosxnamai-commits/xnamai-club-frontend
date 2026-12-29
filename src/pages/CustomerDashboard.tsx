@@ -29,10 +29,13 @@ type Dashboard = {
     currentPeriodStart?: string;
     currentPeriodEnd?: string;
     cancelledAt?: string | null;
+    gatewaySubscriptionId?: string | null;
+    provider?: string | null;
     plan?: { id?: string; code?: string; name?: string; monthlyPriceCents?: number | null };
   } | null;
   paymentMethod: {
     type?: string;
+    provider?: string | null;
     cardBrand?: string | null;
     cardLastFour?: string | null;
   } | null;
@@ -116,19 +119,22 @@ export function CustomerDashboard() {
   const cancelScheduled = Boolean(subscription?.cancelledAt) && !isCancelled;
   const isPix = data?.paymentMethod?.type === 'PIX_RECURRING';
   const isBoleto = data?.paymentMethod?.type === 'BOLETO';
-  const canCancel = Boolean(subscription?.id) && !isCancelled && !cancelScheduled && !isPix;
-  const canChangeCard = Boolean(subscription?.id) && !isCancelled && !isPix && !isBoleto;
+  const isAsaas = subscription?.provider === 'asaas' || data?.paymentMethod?.provider === 'asaas';
+  const recurringAsaas = Boolean(isAsaas && subscription?.gatewaySubscriptionId);
+  const oneTimePix = Boolean(isPix && !recurringAsaas);
+  const canCancel = Boolean(subscription?.id) && !isCancelled && !cancelScheduled && !oneTimePix;
+  const canChangeCard = Boolean(subscription?.id) && !isCancelled && !oneTimePix && !isBoleto && !isAsaas;
   const cardActionLabel = data?.paymentMethod?.type === 'CREDIT_CARD' ? 'Trocar cartão' : 'Cadastrar cartão';
   const canUpgrade = subscription?.status === 'ACTIVE' && subscription.plan?.code === 'LAUNCH';
   const validUntil = access?.validUntil || subscription?.currentPeriodEnd;
   const accessUntil = formatDate(validUntil);
   const accessActive = Boolean(subscription?.id) && (access ? access.active : subscription?.status === 'ACTIVE');
   const statusText = !subscription?.id ? '—' : accessActive ? 'Ativo' : 'Inativo';
-  const validityLabel = isCancelled ? 'Encerrada em' : isPix ? 'Vence em' : 'Válido até';
+  const validityLabel = isCancelled ? 'Encerrada em' : oneTimePix ? 'Vence em' : 'Válido até';
   const pixExpiresAt = access?.validUntil || subscription?.currentPeriodEnd;
   const pixMsLeft = pixExpiresAt ? new Date(pixExpiresAt).getTime() - Date.now() : null;
-  const pixExpired = Boolean(isPix && pixMsLeft != null && pixMsLeft <= 0);
-  const pixSoon = Boolean(isPix && pixMsLeft != null && pixMsLeft > 0 && pixMsLeft <= 7 * 24 * 60 * 60 * 1000);
+  const pixExpired = Boolean(oneTimePix && pixMsLeft != null && pixMsLeft <= 0);
+  const pixSoon = Boolean(oneTimePix && pixMsLeft != null && pixMsLeft > 0 && pixMsLeft <= 7 * 24 * 60 * 60 * 1000);
   const renewalOffer = asaasOffer(subscription?.plan?.code === 'PRIORITY' ? 'PRIORITY' : 'LAUNCH');
   const canPayAgain = Boolean(data) && !accessActive && Boolean(renewalOffer);
 
@@ -291,7 +297,7 @@ export function CustomerDashboard() {
           </div>
         )}
         {success && <div className="success-box">{success}</div>}
-        {data && isPix && (
+        {data && oneTimePix && (
           <div className={`pix-alert${pixExpired ? ' expired' : pixSoon ? ' soon' : ''}`} role="status">
             <strong>{pixExpired ? 'PIX vencido' : pixSoon ? 'PIX perto do vencimento' : 'PIX avulso'}</strong>
             <p>
@@ -311,13 +317,13 @@ export function CustomerDashboard() {
                 <div>
                   <small>CATEGORIA ATUAL</small>
                   <h2>{subscription?.plan?.code === 'PRIORITY' ? 'Sócio Xnamai Prime' : subscription?.plan?.code === 'LAUNCH' ? 'Sócio Xnamai' : subscription?.plan?.name || 'Sem categoria'}</h2>
-                  <div className="big-number">{money(isPix ? pixMonthPriceCents(subscription?.plan?.code) : subscription?.plan?.monthlyPriceCents)}<small>/mês</small></div>
+                  <div className="big-number">{money(oneTimePix ? pixMonthPriceCents(subscription?.plan?.code) : subscription?.plan?.monthlyPriceCents)}<small>/mês</small></div>
                 </div>
                 <div className="status-line"><CheckCircle2 /><span>Status</span><b>{statusText}</b></div>
                 <div className="status-line">
                   <CalendarDays />
                   <span>{validityLabel}</span>
-                  <b>{isCancelled ? formatDate(subscription?.cancelledAt) : isPix ? formatDateTime(pixExpiresAt) : accessUntil}</b>
+                  <b>{isCancelled ? formatDate(subscription?.cancelledAt) : oneTimePix ? formatDateTime(pixExpiresAt) : accessUntil}</b>
                 </div>
                 <div className="status-line">
                   <CreditCard />
@@ -391,7 +397,7 @@ export function CustomerDashboard() {
                             : 'Quero ser Sócio Prime'}
                       </button>
                     )}
-                    {cancelScheduled && (
+                    {cancelScheduled && !isAsaas && (
                       <button className="btn ghost" type="button" disabled={busy} onClick={resumeSubscription}>
                         {busy ? 'Retomando…' : 'Continuar como Sócio Xnamai'}
                       </button>
@@ -442,7 +448,7 @@ export function CustomerDashboard() {
                 <strong>
                   {isCancelled
                     ? formatDate(subscription?.cancelledAt)
-                    : isPix
+                    : oneTimePix
                       ? formatDateTime(pixExpiresAt)
                       : accessUntil}
                 </strong>
