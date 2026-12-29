@@ -8,7 +8,7 @@ import { AsaasCheckout } from './AsaasCheckout';
 import { logAppEvent } from '../telemetry';
 
 type CurrentSubscription = { id: string; status: string; currentPeriodEnd?: string | null; cancelledAt?: string | null;
-  gatewaySubscriptionId?: string | null; plan?: { code?: string; name?: string } | null };
+  gatewaySubscriptionId?: string | null; provider?: string | null; plan?: { code?: string; name?: string } | null };
 
 export function Checkout() {
   const navigate = useNavigate();
@@ -45,7 +45,7 @@ export function Checkout() {
   const pixBasicUpgrade = plan.code === 'PRIORITY'
     && subscription?.plan?.code === 'LAUNCH'
     && subscription.status !== 'CANCELLED'
-    && !subscription.gatewaySubscriptionId;
+    && (!subscription.gatewaySubscriptionId || subscription.provider === 'asaas');
   const isUpgrade = !pixBasicUpgrade && subscription?.status === 'ACTIVE' && Boolean(subscription.gatewaySubscriptionId)
     && subscription.plan?.code === 'LAUNCH' && plan.code === 'PRIORITY';
   const covered = Boolean(subscription?.currentPeriodEnd && new Date(subscription.currentPeriodEnd).getTime() > Date.now());
